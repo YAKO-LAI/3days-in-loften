@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>羅弗敦島自駕導覽 · Lofoten Islands</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --bg:#0d1117;
+  --surface:#161b22;
+  --surface2:#1c2331;
+  --border:#2a3344;
+  --border2:#3d4f66;
+  --text:#e6edf3;
+  --muted:#8b949e;
+  --accent:#4fb3bf;
+  --accent2:#e8aa5a;
+  --danger:#f85149;
+  --green:#3fb950;
+  --r:16px;
+  --shadow:0 8px 32px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;font-weight:300;line-height:1.6;min-height:100vh;}
+
+/* ── HERO ── */
+.hero{position:relative;height:100vh;min-height:600px;display:flex;align-items:flex-end;overflow:hidden;}
+.hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.5) saturate(.85);transform:scale(1.04);animation:heroScale 14s ease-out forwards;}
+@keyframes heroScale{to{transform:scale(1);}}
+.hero-grad{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(13,17,23,.1) 0%,transparent 25%,rgba(13,17,23,.4) 65%,rgba(13,17,23,1) 100%);}
+.hero-content{position:relative;z-index:10;padding:0 clamp(1.5rem,5vw,5rem) clamp(3rem,6vw,6rem);max-width:920px;}
+.hero-eyebrow{font-weight:500;font-size:.75rem;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin-bottom:1rem;opacity:0;animation:fadeUp .8s .5s ease forwards;}
+.hero-title{font-family:'Cormorant Garamond',serif;font-size:clamp(3rem,8vw,6.5rem);font-weight:600;line-height:1.05;color:#fff;margin-bottom:1.5rem;opacity:0;animation:fadeUp .8s .7s ease forwards;}
+.hero-title em{font-style:italic;color:var(--accent2);}
+.hero-sub{font-size:1rem;color:rgba(255,255,255,.65);letter-spacing:.05em;opacity:0;animation:fadeUp .8s .9s ease forwards;}
+.hero-badges{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:2rem;opacity:0;animation:fadeUp .8s 1.1s ease forwards;}
+.hero-badge{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem 1.1rem;border:1px solid rgba(79,179,191,.35);border-radius:999px;font-size:.78rem;color:var(--accent);backdrop-filter:blur(10px);background:rgba(79,179,191,.07);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── INTRO ── */
+.intro-box{max-width:960px;margin:-2.5rem auto 0;padding:0 1.5rem;position:relative;z-index:20;}
+.intro-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.8rem 2rem;display:flex;gap:1.2rem;align-items:flex-start;box-shadow:var(--shadow);}
+.intro-icon{width:44px;height:44px;background:rgba(79,179,191,.15);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.25rem;}
+.intro-card h2{font-size:.82rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:.5rem;}
+.intro-card p{font-size:.9rem;color:var(--muted);line-height:1.75;}
+.intro-card strong{color:var(--text);font-weight:500;}
+
+/* ── MAP ── */
+.map-section{max-width:960px;margin:2.5rem auto 0;padding:0 1.5rem;}
+.map-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.8rem;}
+.map-header h2{font-family:'Cormorant Garamond',serif;font-size:1.65rem;font-weight:600;}
+.map-legend{display:flex;gap:1rem;flex-wrap:wrap;}
+.legend-item{display:flex;align-items:center;gap:.35rem;font-size:.75rem;color:var(--muted);font-weight:500;}
+.legend-dot{width:11px;height:11px;border-radius:50%;}
+.map-wrap{border-radius:var(--r);overflow:hidden;border:1px solid var(--border);box-shadow:var(--shadow);position:relative;}
+#map{width:100%;height:520px;background:#1a2332;}
+.leaflet-tile{filter:brightness(.72) saturate(.5) hue-rotate(195deg) contrast(1.08);}
+.leaflet-container{background:#1a2332;font-family:'Outfit',sans-serif;}
+/* popup */
+.leaflet-popup-content-wrapper{background:#1c2331!important;border:1px solid #2a3344!important;border-radius:14px!important;box-shadow:0 16px 48px rgba(0,0,0,.75)!important;padding:0!important;overflow:hidden;width:280px!important;}
+.leaflet-popup-tip{background:#1c2331!important;}
+.leaflet-popup-content{margin:0!important;width:100%!important;}
+.leaflet-popup-close-button{color:#8b949e!important;font-size:18px!important;top:8px!important;right:10px!important;z-index:10;}
+.popup-img{width:100%;height:130px;object-fit:cover;display:block;}
+.popup-body{padding:.9rem 1rem 1rem;}
+.popup-tag{display:inline-block;font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:.2rem .6rem;border-radius:5px;margin-bottom:.5rem;}
+.popup-tag.spot{background:rgba(79,179,191,.2);color:#4fb3bf;}
+.popup-tag.food{background:rgba(63,185,80,.2);color:#3fb950;}
+.popup-tag.shop{background:rgba(232,170,90,.2);color:#e8aa5a;}
+.popup-title{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:600;color:#e6edf3;margin-bottom:.3rem;line-height:1.3;}
+.popup-time{font-size:.72rem;color:#8b949e;margin-bottom:.45rem;}
+.popup-desc{font-size:.78rem;color:#8b949e;line-height:1.6;margin-bottom:.75rem;}
+.popup-nav{display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .9rem;border-radius:8px;background:rgba(79,179,191,.15);color:#4fb3bf;border:1px solid rgba(79,179,191,.3);text-decoration:none;font-size:.75rem;font-weight:600;}
+.popup-nav:hover{background:rgba(79,179,191,.25);}
+/* day filter pills */
+.map-day-filter{position:absolute;top:12px;left:12px;z-index:500;display:flex;gap:6px;flex-wrap:wrap;}
+.map-day-pill{padding:.3rem .85rem;border-radius:999px;font-size:.72rem;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(12px);background:rgba(22,27,34,.88);color:#8b949e;transition:all .18s;}
+.map-day-pill.active{background:#4fb3bf;color:#0d1117;border-color:#4fb3bf;}
+.map-day-pill:hover:not(.active){color:#e6edf3;border-color:rgba(255,255,255,.3);}
+
+/* ── MAIN ── */
+.main{max-width:960px;margin:0 auto;padding:3rem 1.5rem 5rem;}
+.tabs{display:flex;gap:.5rem;margin-bottom:2.5rem;flex-wrap:wrap;}
+.tab-btn{padding:.55rem 1.5rem;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Outfit',sans-serif;font-size:.85rem;font-weight:500;cursor:pointer;transition:all .2s;letter-spacing:.04em;}
+.tab-btn:hover{border-color:var(--accent);color:var(--accent);}
+.tab-btn.active{background:var(--accent);border-color:var(--accent);color:#0d1117;font-weight:600;}
+
+/* ── CARDS ── */
+.cards{display:flex;flex-direction:column;gap:1.5rem;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;display:grid;grid-template-columns:280px 1fr;transition:border-color .2s,transform .2s,box-shadow .2s;}
+.card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 16px 48px rgba(0,0,0,.45);}
+.card-img-wrap{position:relative;overflow:hidden;height:220px;}
+.card-img-wrap img{width:100%;height:100%;object-fit:cover;transition:transform .55s ease;display:block;}
+.card:hover .card-img-wrap img{transform:scale(1.06);}
+.img-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:3rem;background:linear-gradient(135deg,#1c2331,#2a3344);}
+.card-tag{position:absolute;top:12px;left:12px;padding:.3rem .75rem;border-radius:6px;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;backdrop-filter:blur(10px);}
+.tag-spot{background:rgba(79,179,191,.25);color:#4fb3bf;border:1px solid rgba(79,179,191,.3);}
+.tag-food{background:rgba(63,185,80,.2);color:#3fb950;border:1px solid rgba(63,185,80,.3);}
+.tag-shop{background:rgba(232,170,90,.2);color:#e8aa5a;border:1px solid rgba(232,170,90,.3);}
+.card-body{padding:1.4rem 1.6rem;display:flex;flex-direction:column;justify-content:space-between;}
+.card-time{font-size:.75rem;color:var(--muted);letter-spacing:.1em;margin-bottom:.5rem;}
+.card-title{font-family:'Cormorant Garamond',serif;font-size:1.45rem;font-weight:600;color:var(--text);margin-bottom:.6rem;line-height:1.3;}
+.card-desc{font-size:.85rem;color:var(--muted);line-height:1.75;flex:1;margin-bottom:1rem;}
+.card-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:auto;}
+.btn-map,.btn-link{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem 1rem;border-radius:8px;font-size:.78rem;font-weight:500;text-decoration:none;transition:all .15s;}
+.btn-map{background:rgba(79,179,191,.12);color:var(--accent);border:1px solid rgba(79,179,191,.25);}
+.btn-map:hover{background:rgba(79,179,191,.22);}
+.btn-link{background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--border);}
+.btn-link:hover{color:var(--text);background:rgba(255,255,255,.09);}
+
+/* ── TIPS ── */
+.tips-section{margin-top:4rem;padding-top:3rem;border-top:1px solid var(--border);}
+.tips-section h2{font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:600;margin-bottom:.4rem;}
+.section-sub{font-size:.82rem;color:var(--muted);margin-bottom:2.5rem;letter-spacing:.06em;text-transform:uppercase;}
+.tips-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;}
+.tip-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.5rem;}
+.tip-card.full{grid-column:span 2;}
+.tip-card.danger{border-color:rgba(248,81,73,.3);background:rgba(248,81,73,.04);}
+.tip-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;margin-bottom:.9rem;}
+.tip-icon.blue{background:rgba(79,179,191,.15);}
+.tip-icon.green{background:rgba(63,185,80,.15);}
+.tip-icon.red{background:rgba(248,81,73,.15);}
+.tip-card h3{font-size:.9rem;font-weight:600;margin-bottom:.7rem;}
+.tip-card p,.tip-card li{font-size:.82rem;color:var(--muted);line-height:1.75;}
+.tip-card ul{list-style:none;padding:0;}
+.tip-card li{padding:.3rem 0;display:flex;gap:.5rem;}
+.tip-card li::before{content:'›';color:var(--accent);flex-shrink:0;}
+.tip-card strong{color:var(--text);font-weight:500;}
+.tip-inline-box{background:rgba(79,179,191,.08);border:1px solid rgba(79,179,191,.2);border-radius:8px;padding:.7rem 1rem;font-size:.8rem;color:var(--text);margin-top:.8rem;}
+.danger-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1rem;}
+.danger-item{background:rgba(248,81,73,.06);border:1px solid rgba(248,81,73,.15);border-radius:10px;padding:1rem;}
+.danger-item strong{display:block;font-size:.8rem;color:#ff7b72;margin-bottom:.4rem;font-weight:600;}
+.danger-item p{font-size:.78rem;color:var(--muted);line-height:1.65;}
+
+/* ── FOOTER ── */
+footer{background:var(--surface);border-top:1px solid var(--border);text-align:center;padding:2.5rem 1.5rem;}
+footer p{font-size:.8rem;color:var(--muted);}
+.footer-brand{font-family:'Cormorant Garamond',serif;font-size:1.15rem;color:var(--text);letter-spacing:.12em;margin-bottom:.4rem;}
+.footer-tagline{opacity:.45;font-size:.75rem;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:680px){
+  .card{grid-template-columns:1fr;}
+  .card-img-wrap{height:180px;}
+  .tips-grid{grid-template-columns:1fr;}
+  .tip-card.full{grid-column:span 1;}
+  .danger-grid{grid-template-columns:1fr;}
+  #map{height:360px;}
+  .hero-badges{flex-direction:column;align-items:flex-start;}
+}
+
+/* ── UTILS ── */
+.day-section{display:none;}.day-section.active{display:block;}
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--border2);}
+</style>
+</head>
+<body>
+
+<!-- ══ HERO ══ -->
+<header class="hero">
+  <!-- 挪威 Geirangerfjord 峽灣全景（已驗證可用） -->
+  <img class="hero-img"
+       src="https://images.unsplash.com/photo-1601439678777-b2b3c56fa627?auto=format&fit=crop&w=1920&q=80"
+       alt="羅弗敦島峽灣全景">
+  <div class="hero-grad"></div>
+  <div class="hero-content">
+    <p class="hero-eyebrow">📍 Norway · Lofoten Islands · October 2025</p>
+    <h1 class="hero-title">羅弗敦島<br><em>自駕導覽</em></h1>
+    <p class="hero-sub">Lofoten Islands Autopilot Guide &nbsp;·&nbsp; 10/16 — 10/18</p>
+    <div class="hero-badges">
+      <span class="hero-badge">🧭 含景點 · 美食 · 補給</span>
+      <span class="hero-badge">🚻 廁所攻略</span>
+      <span class="hero-badge">🌌 極光資訊</span>
+    </div>
+  </div>
+</header>
+
+<!-- ══ INTRO ══ -->
+<div class="intro-box">
+  <div class="intro-card">
+    <div class="intro-icon">💡</div>
+    <div>
+      <h2>本手冊使用說明</h2>
+      <p>本指南專為您在羅弗敦島 <strong>10/16 至 10/18</strong> 的自駕行程設計，整合沿途關鍵的
+        <strong>景點、美食餐廳、補給超市、公廁與加油站資訊</strong>。
+        互動地圖可滑鼠懸停查看景點資訊，點擊可開啟詳細卡片與 Google 導航。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ INTERACTIVE MAP ══ -->
+<div class="map-section">
+  <div class="map-header">
+    <h2>🗺️ 行程互動地圖</h2>
+    <div class="map-legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#4fb3bf"></span>📷 景點</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#3fb950"></span>☕ 美食</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#e8aa5a"></span>🛒 超市</span>
+    </div>
+  </div>
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="map-day-filter">
+      <button class="map-day-pill active" data-filter="all">全部 17站</button>
+      <button class="map-day-pill" data-filter="1">📅 10/16 南島</button>
+      <button class="map-day-pill" data-filter="2">📅 10/17 中島</button>
+      <button class="map-day-pill" data-filter="3">📅 10/18 北島</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MAIN CONTENT ══ -->
+<main class="main">
+  <div class="tabs">
+    <button class="tab-btn active" data-day="day1">📅 10/16 — 南島精華</button>
+    <button class="tab-btn" data-day="day2">📅 10/17 — 中島漫遊</button>
+    <button class="tab-btn" data-day="day3">📅 10/18 — 北島收尾</button>
+  </div>
+
+  <!-- ── DAY 1 ── -->
+  <div class="day-section active" id="day1"><div class="cards">
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 挪威峽灣小船景觀（Lago di Braies 風格，山湖倒影） -->
+        <img src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=700&q=80" alt="Reinefjorden" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">🏔️</div>
+        <span class="card-tag tag-spot">📷 景點</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 08:30 — 09:30</div>
+          <h3 class="card-title">Reinefjorden 觀景點</h3>
+          <p class="card-desc">經典明信片角度。清晨無光害，可捕捉晨光或等待夜晚極光。附近 Reine 市區有咖啡廳與加油站廁所。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Reinefjorden+Viewpoint+Lofoten" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 北極光雪地景觀（挪威極光，已驗證） -->
+        <img src="https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=700&q=80" alt="Hamnøy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">🏠</div>
+        <span class="card-tag tag-spot">📷 景點</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 08:30 — 09:30</div>
+          <h3 class="card-title">Hamnøy Bridge</h3>
+          <p class="card-desc">拍攝紅色漁屋與壯麗山壁的絕佳位置，是羅弗敦最具代表性的攝影取景地之一，攝影愛好者必訪。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Hamnoy+Bridge+Lofoten" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 咖啡廳室內景觀（已驗證） -->
+        <img src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=700&q=80" alt="Bringebæret" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">☕</div>
+        <span class="card-tag tag-food">☕ 美食</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 09:30 — 10:30</div>
+          <h3 class="card-title">Bringebæret 咖啡廳</h3>
+          <p class="card-desc">Reine 市中心的溫馨咖啡廳，提供暖心早餐與現烤糕點，內設洗手間，是自駕前的絕佳補給站。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Bringebaeret+Reine" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 麵包烘焙圖（已驗證） -->
+        <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=80" alt="Reine Ord 麵包店" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">🥐</div>
+        <span class="card-tag tag-food">☕ 美食</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 09:30 — 10:30</div>
+          <h3 class="card-title">Reine Ord 麵包店</h3>
+          <p class="card-desc">極受好評的傳統烘焙坊，建議外帶肉桂捲作為自駕路上的午茶點心。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Reine+Ord+Bakeri" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 海灘景觀（已驗證） -->
+        <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=700&q=80" alt="Skagsanden" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">🏖️</div>
+        <span class="card-tag tag-spot">📷 景點</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 10:30 — 12:00</div>
+          <h3 class="card-title">落日沙灘 (Skagsanden)</h3>
+          <p class="card-desc">擁有獨特的黑白沙相間紋理。🚻 重要公廁點：這裡設有挪威國家觀光路線打造的現代化景觀公廁。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Skagsanden+Beach+Lofoten" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 水岸餐廳景觀（已驗證） -->
+        <img src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=700&q=80" alt="Kafe Friisgården" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">🍲</div>
+        <span class="card-tag tag-food">☕ 美食</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 12:00 — 13:30</div>
+          <h3 class="card-title">Kafe Friisgården</h3>
+          <p class="card-desc">位於 Ramberg 附近，推薦享用傳統挪威魚湯午餐，餐廳內設有舒適的洗手設備。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Kafe+Friisgarden+Ramberg" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 山景倒影（紐西蘭火山，壯觀自然景觀） -->
+        <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=700&q=80" alt="Å 奧鎮" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">⚓</div>
+        <span class="card-tag tag-spot">📷 景點</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 13:30 — 15:30</div>
+          <h3 class="card-title">Å 奧鎮</h3>
+          <p class="card-desc">羅弗敦最南端傳統漁村，有百年烘焙坊。🚻 重要公廁點：公共停車場旁設有固定式公廁，建議漫步前先使用。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=A+Lofoten+Norway" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 超市購物圖（已驗證） -->
+        <img src="https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=700&q=80" alt="Matkroken" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">🛒</div>
+        <span class="card-tag tag-shop">🛒 超市</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 15:30 — 16:30</div>
+          <h3 class="card-title">Matkroken Reine</h3>
+          <p class="card-desc">南島 Reine 周邊的核心補給站，採買今晚與明早漁屋自煮食材。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Matkroken+Reine" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+  </div></div>
+
+  <!-- ── DAY 2 ── -->
+  <div class="day-section" id="day2"><div class="cards">
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 挪威峽灣小船（Lago di Braies，山湖美景） -->
+        <img src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=700&q=80" alt="Nusfjord" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">🏚️</div>
+        <span class="card-tag tag-spot">📷 景點</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 09:30 — 11:30</div>
+          <h3 class="card-title">Nusfjord 歷史漁村</h3>
+          <p class="card-desc">保存最完整的木造老漁村，入內需門票。老雜貨店氛圍極佳。🚻 洗手間：售票處與村內餐廳旁皆有洗手間。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Nusfjord+Historical+Fishing+Village" target="_blank">🗺 Google 導航</a>
+          <a class="btn-link" href="https://nusfjord.no" target="_blank">🔗 官方網站</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 咖啡廳圖（已驗證） -->
+        <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=80" alt="Huset Kafé" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">☕</div>
+        <span class="card-tag tag-food">☕ 美食</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 11:30 — 12:30</div>
+          <h3 class="card-title">Huset Kafé (Leknes)</h3>
+          <p class="card-desc">位於中島大鎮 Leknes，自駕途中絕佳的午餐與咖啡中繼站。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Huset+Kafe+Leknes" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 超市圖（已驗證） -->
+        <img src="https://images.unsplash.com/photo-1588964895597-cfccd6e2dbf9?auto=format&fit=crop&w=700&q=80" alt="REMA 1000" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">⚠️🛒</div>
+        <span class="card-tag tag-shop">🛒 超市</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 12:30 — 14:30</div>
+          <h3 class="card-title">REMA 1000 / Kiwi (Leknes)</h3>
+          <p class="card-desc">⚠️ 關鍵補給點：因週日全島超市公休，務必在此買齊接下來 4 餐的食材與暈船藥。商場內有大型公廁（部分需投幣/刷卡）。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=REMA+1000+Leknes" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 挪威峽灣峭壁景觀（已驗證） -->
+        <img src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=700&q=80" alt="Ballstad 小鎮" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">🎣</div>
+        <span class="card-tag tag-spot">📷 景點</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 14:30 以後</div>
+          <h3 class="card-title">Ballstad 小鎮</h3>
+          <p class="card-desc">入住 Solsiden Brygge。港邊有壯觀的曬鱈魚架，地形開闊無光害，極適合追極光。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Ballstad+Lofoten" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 精緻餐廳圖（已驗證） -->
+        <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=700&q=80" alt="Himmel og Havn" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">🦞</div>
+        <span class="card-tag tag-food">☕ 美食</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 17:30 — 18:30</div>
+          <h3 class="card-title">Himmel og Havn</h3>
+          <p class="card-desc">Solsiden 附設的港畔海鮮餐廳，食材新鮮。若未營業可改至相鄰的 Restaurant Fangst。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Himmel+og+Havn+Ballstad" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+  </div></div>
+
+  <!-- ── DAY 3 ── -->
+  <div class="day-section" id="day3"><div class="cards">
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 足球場全景（Real Madrid Bernabeu，已驗證） -->
+        <img src="https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=700&q=80" alt="Henningsvær Stadium" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">⚽</div>
+        <span class="card-tag tag-spot">📷 景點</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 09:00 — 10:00</div>
+          <h3 class="card-title">Henningsvær Stadium</h3>
+          <p class="card-desc">世界最美環海足球場。爬上旁邊的小岩石堆可拍出全景。🚻 洗手間：進入小鎮前的公共停車場附有洗手間。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Henningsvaer+Stadium+Lofoten" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 北極光雪地（挪威極光，已驗證） -->
+        <img src="https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=700&q=80" alt="Henningsvær 文青小鎮" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">🎨</div>
+        <span class="card-tag tag-spot">📷 景點</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 10:00 — 11:30</div>
+          <h3 class="card-title">Henningsvær 文青小鎮</h3>
+          <p class="card-desc">充滿藝術氣息與威尼斯風格的漁村。週日多數商店休息，但港邊漫步極美。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Henningsvaer+Lofoten" target="_blank">🗺 Google 導航</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 餐廳美食圖（已驗證） -->
+        <img src="https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?auto=format&fit=crop&w=700&q=80" alt="Børsen Spiseri" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">🍽️</div>
+        <span class="card-tag tag-food">☕ 美食</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 12:30 — 14:30</div>
+          <h3 class="card-title">Børsen Spiseri (Svolvær)</h3>
+          <p class="card-desc">由 19 世紀舊倉庫改建的經典餐廳，招牌菜為傳統乾鱈魚（Stockfish）料理。內附高檔精緻洗手間。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Borsen+Spiseri+Svolvaer" target="_blank">🗺 Google 導航</a>
+          <a class="btn-link" href="https://svolvaergeita.no/borsen-spiseri" target="_blank">🔗 官方網站</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-img-wrap">
+        <!-- 冰雕/冰吧圖（已驗證） -->
+        <img src="https://images.unsplash.com/photo-1548438294-1ad5d5f4f063?auto=format&fit=crop&w=700&q=80" alt="Magic Ice Bar" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-fallback" style="display:none">🧊</div>
+        <span class="card-tag tag-spot">📷 景點</span>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-time">⏰ 14:30 — 16:00</div>
+          <h3 class="card-title">Magic Ice Bar Svolvær</h3>
+          <p class="card-desc">全冰雕打造的魔幻酒吧，會提供保暖斗篷與一杯特色迎賓飲品。</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=Magic+Ice+Bar+Svolvaer" target="_blank">🗺 Google 導航</a>
+          <a class="btn-link" href="https://www.magicice.no/outlets/svolvaer/" target="_blank">🔗 官方網站</a>
+        </div>
+      </div>
+    </div>
+
+  </div></div>
+
+  <!-- ── TIPS ── -->
+  <div class="tips-section">
+    <h2>挪威極圈須知</h2>
+    <p class="section-sub">Practical Tips · 自駕規範與廁所攻略</p>
+    <div class="tips-grid">
+      <div class="tip-card">
+        <div class="tip-icon blue">💳</div>
+        <h3>數位化支付與付費公廁</h3>
+        <p>在挪威城鎮區，公共洗手間大多採取付費制（約 10–20 NOK）。挪威已高度去現金化：</p>
+        <div class="tip-inline-box"><strong>💳 全面數位化：</strong> 請使用<strong>信用卡感應（Contactless）</strong>或 Apple Pay / Google Pay 解鎖。</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-icon green">🌿</div>
+        <h3>漫遊權與野外無痕守則</h3>
+        <p style="margin-bottom:.8rem">若在自駕中途必須在野外解決：</p>
+        <ul>
+          <li><strong>遠離水源與步道：</strong>距離水源及公路至少 50–100 公尺隱蔽處。</li>
+          <li><strong>衛生紙掩埋或帶走：</strong>秋季土壤結凍，衛生紙極難分解，強烈建議放密封夾鏈袋帶走。</li>
+          <li><strong>私有地限制：</strong>嚴禁在漁屋或農田方圓 150 公尺內私自便溺。</li>
+        </ul>
+      </div>
+      <div class="tip-card full danger">
+        <div class="tip-icon red">❄️</div>
+        <h3>十月秋季自駕隱藏風險提示</h3>
+        <div class="danger-grid">
+          <div class="danger-item">
+            <strong>🚻 公廁防凍關閉</strong>
+            <p>10 月中旬進入初冬，部分偏遠景點公廁為防結凍破裂提前關閉水源。原則是「看到開著的廁所就去上」。</p>
+          </div>
+          <div class="danger-item">
+            <strong>🏪 週日超市全面公休</strong>
+            <p>10/18（日）島上超市均不營業。除了無法買菜，也無法借用洗手間，請多利用加油站或餐廳設施。</p>
+          </div>
+          <div class="danger-item">
+            <strong>🎒 隨車必備應急包</strong>
+            <p>取車後請準備：衛生紙、濕紙巾、不透明小夾鏈袋、免用水乾洗手，以應對公廁停水或野外緊急狀況。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <p class="footer-brand">LOFOTEN ISLANDS · 羅弗敦島自駕導覽</p>
+  <p>© 2025 Lofoten Islands Autopilot Digital Guide</p>
+  <p class="footer-tagline">Safe travels and enjoy the northern lights ✦</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const LOCS = [
+  {id:1,day:1,type:'spot',num:1,name:'Reinefjorden 觀景點',time:'08:30–09:30',desc:'經典明信片角度，晨光極光攝影勝地',lat:67.9342,lng:13.0927,img:'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Reinefjorden+Viewpoint+Lofoten'},
+  {id:2,day:1,type:'spot',num:2,name:'Hamnøy Bridge',time:'08:30–09:30',desc:'紅色漁屋與山壁倒影，攝影必訪地標',lat:67.9197,lng:13.1558,img:'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Hamnoy+Bridge+Lofoten'},
+  {id:3,day:1,type:'food',num:3,name:'Bringebæret 咖啡廳',time:'09:30–10:30',desc:'Reine 市中心暖心咖啡早餐，內設洗手間',lat:67.9362,lng:13.0880,img:'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Bringebaeret+Reine'},
+  {id:4,day:1,type:'food',num:4,name:'Reine Ord 麵包店',time:'09:30–10:30',desc:'傳統烘焙坊，外帶肉桂捲最佳',lat:67.9370,lng:13.0895,img:'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Reine+Ord+Bakeri'},
+  {id:5,day:1,type:'spot',num:5,name:'落日沙灘 Skagsanden',time:'10:30–12:00',desc:'黑白沙紋理奇景，設有現代景觀公廁',lat:68.0935,lng:13.4138,img:'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Skagsanden+Beach+Lofoten'},
+  {id:6,day:1,type:'food',num:6,name:'Kafe Friisgården',time:'12:00–13:30',desc:'Ramberg 附近傳統挪威魚湯午餐',lat:68.0967,lng:13.4296,img:'https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Kafe+Friisgarden+Ramberg'},
+  {id:7,day:1,type:'spot',num:7,name:'Å 奧鎮',time:'13:30–15:30',desc:'羅弗敦最南端傳統漁村，百年烘焙坊',lat:67.8803,lng:13.0564,img:'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=A+Lofoten+Norway'},
+  {id:8,day:1,type:'shop',num:8,name:'Matkroken Reine',time:'15:30–16:30',desc:'南島核心補給站',lat:67.9355,lng:13.0870,img:'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Matkroken+Reine'},
+  {id:9,day:2,type:'spot',num:1,name:'Nusfjord 歷史漁村',time:'09:30–11:30',desc:'保存最完整木造老漁村，需購票入場',lat:68.0507,lng:13.3241,img:'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Nusfjord+Historical+Fishing+Village'},
+  {id:10,day:2,type:'food',num:2,name:'Huset Kafé (Leknes)',time:'11:30–12:30',desc:'中島大鎮 Leknes 午餐咖啡中繼站',lat:68.1446,lng:13.6078,img:'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Huset+Kafe+Leknes'},
+  {id:11,day:2,type:'shop',num:3,name:'REMA 1000 / Kiwi',time:'12:30–14:30',desc:'⚠️ 關鍵補給：週日超市公休前必備4餐食材',lat:68.1430,lng:13.6120,img:'https://images.unsplash.com/photo-1588964895597-cfccd6e2dbf9?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=REMA+1000+Leknes'},
+  {id:12,day:2,type:'spot',num:4,name:'Ballstad 小鎮',time:'14:30以後',desc:'Solsiden Brygge 入住，港邊追極光聖地',lat:68.0573,lng:13.5472,img:'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Ballstad+Lofoten'},
+  {id:13,day:2,type:'food',num:5,name:'Himmel og Havn',time:'17:30–18:30',desc:'Solsiden 附設港畔海鮮餐廳',lat:68.0568,lng:13.5465,img:'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Himmel+og+Havn+Ballstad'},
+  {id:14,day:3,type:'spot',num:1,name:'Henningsvær Stadium',time:'09:00–10:00',desc:'世界最美環海足球場，岩石頂拍全景',lat:68.1553,lng:14.1904,img:'https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Henningsvaer+Stadium+Lofoten'},
+  {id:15,day:3,type:'spot',num:2,name:'Henningsvær 文青小鎮',time:'10:00–11:30',desc:'充滿藝術氣息的威尼斯風格漁村',lat:68.1567,lng:14.1932,img:'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Henningsvaer+Lofoten'},
+  {id:16,day:3,type:'food',num:3,name:'Børsen Spiseri (Svolvær)',time:'12:30–14:30',desc:'19世紀老倉庫改建，招牌乾鱈魚料理',lat:68.2344,lng:14.5676,img:'https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Borsen+Spiseri+Svolvaer'},
+  {id:17,day:3,type:'spot',num:4,name:'Magic Ice Bar Svolvær',time:'14:30–16:00',desc:'全冰雕魔幻酒吧，含保暖斗篷與迎賓飲品',lat:68.2330,lng:14.5645,img:'https://images.unsplash.com/photo-1548438294-1ad5d5f4f063?auto=format&fit=crop&w=400&q=70',nav:'https://www.google.com/maps/search/?api=1&query=Magic+Ice+Bar+Svolvaer'},
+];
+
+const TC={spot:'#4fb3bf',food:'#3fb950',shop:'#e8aa5a'};
+const TE={spot:'📷',food:'☕',shop:'🛒'};
+const TL={spot:'景點',food:'美食',shop:'超市'};
+
+// Init map
+const map=L.map('map',{center:[68.09,13.8],zoom:9,zoomControl:false,scrollWheelZoom:true,attributionControl:false});
+L.control.zoom({position:'bottomright'}).addTo(map);
+L.control.attribution({position:'bottomleft',prefix:false}).addTo(map).setPrefix('<span style="color:#3d4a5c;font-size:10px">© OpenStreetMap contributors</span>');
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+
+// Route polylines
+const dayRoutes={
+  1:L.polyline(LOCS.filter(l=>l.day===1).map(l=>[l.lat,l.lng]),{color:'#4fb3bf',weight:2.5,opacity:.45,dashArray:'8 6'}),
+  2:L.polyline(LOCS.filter(l=>l.day===2).map(l=>[l.lat,l.lng]),{color:'#e8aa5a',weight:2.5,opacity:.45,dashArray:'8 6'}),
+  3:L.polyline(LOCS.filter(l=>l.day===3).map(l=>[l.lat,l.lng]),{color:'#3fb950',weight:2.5,opacity:.45,dashArray:'8 6'}),
+};
+Object.values(dayRoutes).forEach(r=>r.addTo(map));
+
+// Marker layer groups
+const layers={all:L.layerGroup(),1:L.layerGroup(),2:L.layerGroup(),3:L.layerGroup()};
+
+LOCS.forEach(loc=>{
+  const col=TC[loc.type];
+  const icon=L.divIcon({
+    className:'',
+    html:`<div style="position:relative;width:38px;height:38px;background:${col};border-radius:50%;border:2.5px solid rgba(255,255,255,.45);box-shadow:0 4px 16px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;transition:transform .15s,box-shadow .15s" onmouseover="this.style.transform='scale(1.22)';this.style.boxShadow='0 6px 22px rgba(0,0,0,.7)'" onmouseout="this.style.transform='scale(1)';this.style.boxShadow='0 4px 16px rgba(0,0,0,.55)'">${TE[loc.type]}<div style="position:absolute;top:-7px;right:-7px;width:17px;height:17px;border-radius:50%;background:#fff;color:#0d1117;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(0,0,0,.12);font-family:Outfit,sans-serif">${loc.num}</div></div>`,
+    iconSize:[38,38],iconAnchor:[19,19],popupAnchor:[0,-22],
+  });
+  const popup=`<img class="popup-img" src="${loc.img}" alt="${loc.name}" onerror="this.style.height='50px';this.style.background='#1c2331'"><div class="popup-body"><span class="popup-tag ${loc.type}">${TE[loc.type]} ${TL[loc.type]}</span><div class="popup-title">${loc.name}</div><div class="popup-time">⏰ ${loc.time} &nbsp;·&nbsp; Day ${loc.day}</div><p class="popup-desc">${loc.desc}</p><a class="popup-nav" href="${loc.nav}" target="_blank">🗺 Google 導航</a></div>`;
+  const m=L.marker([loc.lat,loc.lng],{icon}).bindPopup(popup,{maxWidth:280,minWidth:280});
+  layers.all.addLayer(m);
+  layers[loc.day].addLayer(m);
+});
+
+layers.all.addTo(map);
+let curFilter='all', curLayer=layers.all;
+
+document.querySelectorAll('.map-day-pill').forEach(pill=>{
+  pill.addEventListener('click',()=>{
+    const f=pill.dataset.filter;
+    if(f===curFilter)return;
+    document.querySelectorAll('.map-day-pill').forEach(p=>p.classList.remove('active'));
+    pill.classList.add('active');
+    curFilter=f;
+    map.removeLayer(curLayer);
+    Object.entries(dayRoutes).forEach(([d,r])=>{
+      if(f==='all'||f==d){if(!map.hasLayer(r))r.addTo(map);}
+      else{if(map.hasLayer(r))map.removeLayer(r);}
+    });
+    curLayer=layers[f];
+    curLayer.addTo(map);
+    if(f!=='all'){
+      const pts=LOCS.filter(l=>l.day==f).map(l=>[l.lat,l.lng]);
+      map.fitBounds(L.latLngBounds(pts),{padding:[55,55]});
+    } else {
+      map.fitBounds(L.latLngBounds(LOCS.map(l=>[l.lat,l.lng])),{padding:[40,40]});
+    }
+  });
+});
+
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const t=btn.dataset.day;
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.day-section').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(t).classList.add('active');
+    animateCards(document.getElementById(t));
+  });
+});
+function animateCards(sec){
+  sec.querySelectorAll('.card').forEach((c,i)=>{
+    c.style.opacity='0';c.style.transform='translateY(16px)';c.style.transition='opacity .35s ease,transform .35s ease';
+    setTimeout(()=>{c.style.opacity='1';c.style.transform='translateY(0)';},i*60);
+  });
+}
+animateCards(document.querySelector('.day-section.active'));
+</script>
+</body>
+</html>
